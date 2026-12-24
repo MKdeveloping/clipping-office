@@ -1,0 +1,1229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0D233B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Clipping">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Clipping Department · Operations Floor</title>
+  
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --navy: #0D233B;
+  --ivory: #F5F0EC;
+  --champ: #EBD9CB;
+  --gold: #B69667;
+  --char: #2D2E2A;
+  --stone: #EDE9E0;
+  --page: #E7E1D8;
+  --line: #d9d1c4;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--page);
+  font-family: Inter, system-ui, sans-serif;
+  color: var(--char);
+}
+
+#stage { position: fixed; inset: 0; }
+#stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+.panel {
+  background: rgba(255, 255, 255, 0.93);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(13, 35, 59, 0.14);
+}
+
+/* Header band */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; height: 64px;
+  background: var(--navy); color: var(--ivory);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 18px; z-index: 5;
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mark {
+  width: 36px; height: 36px; flex: none;
+  border: 1.5px solid var(--gold); border-radius: 8px;
+  display: grid; place-items: center;
+  font-family: Fraunces, serif; font-weight: 600; font-size: 20px; color: var(--gold);
+}
+.title { font-family: Fraunces, serif; font-weight: 600; font-size: 19px; white-space: nowrap; }
+.status { font-size: 12.5px; color: var(--champ); margin-top: 2px; }
+.actions { display: flex; gap: 8px; }
+
+.btn {
+  font: 500 13.5px Inter, sans-serif;
+  min-height: 42px; padding: 0 14px;
+  border-radius: 6px; border: 1px solid var(--gold);
+  background: transparent; color: var(--ivory); cursor: pointer;
+  white-space: nowrap;
+}
+.btn.primary { background: var(--gold); color: var(--navy); font-weight: 600; }
+.btn.ghost { border-color: rgba(245, 240, 236, 0.35); }
+.btn:focus-visible, input:focus-visible, .close:focus-visible {
+  outline: 2px solid var(--gold); outline-offset: 2px;
+}
+
+/* Stage-gate track */
+.gates {
+  position: fixed; top: 80px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 6px; z-index: 4;
+}
+.gate {
+  font-size: 12.5px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid rgba(13, 35, 59, 0.2);
+  background: rgba(255, 255, 255, 0.72); color: var(--char);
+  transition: background 0.3s, color 0.3s, border-color 0.3s;
+  white-space: nowrap;
+}
+.gate.done { border-color: var(--gold); }
+.gate.on { background: var(--navy); color: var(--gold); border-color: var(--navy); }
+
+/* Activity log */
+.log {
+  position: fixed; left: 14px; bottom: 14px; width: 300px; max-height: 32%;
+  overflow: auto; padding: 12px 14px; z-index: 4;
+}
+.log h3 {
+  margin: 0 0 6px; font: 600 12px Inter, sans-serif;
+  letter-spacing: 0.06em; text-transform: uppercase; color: #6f6a62;
+}
+.log ol { list-style: none; margin: 0; padding: 0; }
+.log li {
+  display: flex; gap: 8px; align-items: flex-start;
+  font-size: 13.5px; padding: 6px 0; border-top: 1px solid #efe9df;
+}
+.log li i { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex: none; }
+.log li span { flex: 1; line-height: 1.35; }
+.log li time { font-size: 11.5px; color: #8a847a; white-space: nowrap; }
+
+/* Legend */
+.legend {
+  position: fixed; right: 14px; bottom: 14px; z-index: 4;
+  padding: 10px 14px; font-size: 12.5px;
+  display: flex; gap: 14px; align-items: center;
+}
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.legend .hint { color: #6f6a62; }
+
+/* Role card */
+.card {
+  position: fixed; top: 92px; right: 14px; width: 360px;
+  max-height: calc(100% - 200px); overflow: auto;
+  padding: 18px; z-index: 6;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.card .close {
+  position: absolute; top: 8px; right: 10px;
+  background: none; border: 0; font-size: 26px; line-height: 1; color: #6f6a62; cursor: pointer;
+  min-width: 42px; min-height: 42px;
+}
+.chip {
+  align-self: flex-start; font-size: 12px; font-weight: 600;
+  padding: 4px 10px; border-radius: 999px; color: #fff;
+  letter-spacing: 0.02em;
+}
+.card h2 { font: 600 24px Fraunces, serif; margin: 4px 0 0; color: var(--navy); }
+.card .role { margin: 0; color: #6f6a62; font-size: 14px; }
+.card h4 {
+  margin: 10px 0 2px; font: 600 12px Inter, sans-serif;
+  letter-spacing: 0.06em; text-transform: uppercase; color: #6f6a62;
+}
+.facts { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; font-size: 14px; margin: 6px 0 0; }
+.facts dt { color: #6f6a62; }
+.facts dd { margin: 0; color: var(--char); }
+.skills { display: flex; flex-wrap: wrap; gap: 6px; }
+.skill {
+  font-size: 12.5px; padding: 4px 10px; border-radius: 999px;
+  background: var(--stone); border: 1px solid var(--line);
+}
+.card .row { display: flex; gap: 8px; margin-top: 6px; }
+.card input {
+  flex: 1; min-width: 0; min-height: 42px;
+  border: 1px solid var(--line); border-radius: 6px;
+  padding: 0 12px; font: 400 15px Inter, sans-serif; background: #fff;
+}
+.card .btn { color: var(--navy); border-color: var(--navy); }
+.card .btn.primary { background: var(--gold); border-color: var(--gold); }
+
+.chat {
+  max-height: 220px; min-height: 90px; overflow: auto;
+  display: flex; flex-direction: column; gap: 6px;
+  background: var(--stone); border-radius: 10px; padding: 10px;
+}
+.msg { max-width: 86%; padding: 8px 11px; border-radius: 10px; font-size: 14px; line-height: 1.4; }
+.msg.me { align-self: flex-end; background: var(--navy); color: var(--ivory); }
+.msg.them { align-self: flex-start; background: #fff; border: 1px solid var(--line); }
+
+#fallback {
+  position: fixed; inset: 0; margin: auto; width: fit-content; height: fit-content;
+  padding: 18px 22px; z-index: 9;
+}
+
+/* Small screens: bottom sheet and stacked panels */
+@media (max-width: 760px) {
+  .title { font-size: 16px; }
+  .status { font-size: 11.5px; }
+  .btn { padding: 0 10px; font-size: 12.5px; }
+  .gates {
+    top: 72px; left: 8px; right: 8px; transform: none;
+    overflow-x: auto; justify-content: flex-start;
+    scrollbar-width: none;
+  }
+  .log {
+    left: 0; right: 0; bottom: 0; width: auto; max-height: 30%;
+    border-radius: 12px 12px 0 0;
+  }
+  .card {
+    left: 0; right: 0; top: auto; bottom: 0; width: auto;
+    max-height: 62%; border-radius: 14px 14px 0 0;
+  }
+  .legend { display: none; }
+}
+
+</style>
+</head>
+<body>
+
+  <div id="stage" aria-label="3D view of the clipping department"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">C</span>
+      <div>
+        <div class="title">Clipping Department</div>
+        <div class="status" id="status">0 of 6 agents active</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btnView" class="btn" type="button">Top view</button>
+      <button id="btnReset" class="btn ghost" type="button">Reset view</button>
+    </div>
+  </header>
+
+  <nav class="gates" id="gates" aria-label="Workflow stages"></nav>
+
+  <section class="log panel" id="log" aria-label="Activity">
+    <h3>Activity</h3>
+    <ol id="logList"></ol>
+  </section>
+
+  <aside class="card panel" id="card" aria-live="polite" hidden>
+    <button class="close" id="cardClose" type="button" aria-label="Close">×</button>
+    <span class="chip" id="cChip"></span>
+    <h2 id="cName"></h2>
+    <p class="role" id="cRole"></p>
+    <dl class="facts">
+      <dt>Status</dt><dd id="cStatus"></dd>
+      <dt>Reports to</dt><dd id="cBoss"></dd>
+      <dt>Stage</dt><dd id="cStage"></dd>
+      <dt>Current task</dt><dd id="cTask"></dd>
+    </dl>
+
+    <div id="skillsBlock">
+      <h4>Skills</h4>
+      <div class="skills" id="cSkills"></div>
+      <form id="teachForm" class="row">
+        <input id="teachInput" type="text" placeholder="Teach a skill, e.g. write hooks" aria-label="Teach a skill">
+        <button class="btn ghost" type="submit">Teach</button>
+      </form>
+    </div>
+
+    <h4>Chat</h4>
+    <div class="chat" id="chat"></div>
+    <form id="chatForm" class="row">
+      <input id="chatInput" type="text" placeholder="Message or task" aria-label="Message">
+      <button class="btn primary" type="submit">Send</button>
+    </form>
+  </aside>
+
+  <div class="legend panel">
+    <span><i class="dot" style="background:#2F5D7C"></i>Clipping agent</span>
+    <span><i class="dot" style="background:#B69667"></i>Manager</span>
+    <span class="hint">Click a person or desk</span>
+  </div>
+
+  <div id="fallback" class="panel" hidden>The 3D view could not start in this browser.</div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script>
+/* Clipping Department: 3D operations floor.
+   Plain JavaScript + three.js r128 (global THREE) + OrbitControls.
+   Edit MANAGER and TEAM below to change people, seats and skills. */
+(function () {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Data ----------
+  const STORE_KEY = 'clipping-office-v1';
+  const WALK_SPEED = 2.6;
+  const C = {
+    navy: '#0D233B', ivory: '#F5F0EC', champagne: '#EBD9CB', gold: '#B69667',
+    charcoal: '#2D2E2A', stone: '#EDE9E0', page: '#E7E1D8', floor: '#E6DED2',
+    walnut: '#7A5230', desk: '#F7F3EC', steel: '#2F5D7C', sage: '#4F6D5C'
+  };
+  const STAGES = ['Scout', 'Cut', 'Caption', 'Thumbnail', 'Polish', 'Publish'];
+
+  // Manager: seat and desk are inside the glass office.
+  const MANAGER = {
+    id: 'maya', name: 'Maya', role: 'Clipping Manager', manager: true,
+    color: C.gold, shirt: C.navy, tie: true, skin: '#C68E63', hair: '#2D2E2A',
+    deskX: -17.2, deskZ: -9, seatX: -17.2, seatZ: -10,
+    skills: [], keywords: []
+  };
+
+  // Team: x = column, dz = desk row depth. Seat sits 1 unit in front of the desk.
+  const TEAM = [
+    { id: 'rae', name: 'Rae', role: 'Clip Scout', stage: 'Scout', x: 2, dz: 0,
+      skills: ['find viral moments', 'spot trends in long videos'],
+      keywords: ['scout', 'viral', 'trend', 'moment', 'find'], skin: '#E0B48F', hair: '#2D2E2A' },
+    { id: 'leo', name: 'Leo', role: 'Cutter', stage: 'Cut', x: 8, dz: 0,
+      skills: ['trim clips to exact timestamps', 'cut silences and filler'],
+      keywords: ['cut', 'trim', 'timestamp', 'silence', 'filler'], skin: '#8D5E3C', hair: '#2D2E2A' },
+    { id: 'nina', name: 'Nina', role: 'Captioner', stage: 'Caption', x: 14, dz: 0,
+      skills: ['write captions and subtitles', 'write hooks and titles'],
+      keywords: ['caption', 'subtitle', 'hook', 'title'], skin: '#F1C9A5', hair: '#7A5230' },
+    { id: 'ivy', name: 'Ivy', role: 'Thumbnail Artist', stage: 'Thumbnail', x: 2, dz: 6,
+      skills: ['design thumbnails and covers'],
+      keywords: ['thumbnail', 'cover', 'image', 'design'], skin: '#C68E63', hair: '#3A3B36' },
+    { id: 'sam', name: 'Sam', role: 'Editor', stage: 'Polish', x: 8, dz: 6,
+      skills: ['color and audio polish', 'quality check before publish'],
+      keywords: ['edit', 'polish', 'color', 'audio', 'quality'], skin: '#E0B48F', hair: '#2D2E2A' },
+    { id: 'omar', name: 'Omar', role: 'Publisher', stage: 'Publish', x: 14, dz: 6,
+      skills: ['schedule and publish posts'],
+      keywords: ['publish', 'post', 'schedule', 'upload'], skin: '#8D5E3C', hair: '#2D2E2A' }
+  ];
+  const GHOST_DESKS = [{ x: -4, dz: 0 }]; // reserved capacity
+
+  // ---------- Renderer ----------
+  const stageEl = $('stage');
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+  } catch (err) {
+    $('fallback').hidden = false;
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  stageEl.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(C.page);
+  scene.fog = new THREE.Fog(C.page, 70, 130);
+
+  const camera = new THREE.PerspectiveCamera(fovFor(), window.innerWidth / window.innerHeight, 0.1, 300);
+  const VIEW_ANGLED = { pos: new THREE.Vector3(0, 24, 30), target: new THREE.Vector3(0, 0, -1) };
+  const VIEW_TOP = { pos: new THREE.Vector3(0, 58, 0.01), target: new THREE.Vector3(0, 0, 0) };
+  camera.position.copy(angledPos());
+
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.minDistance = 12;
+  controls.maxDistance = 80;
+  controls.maxPolarAngle = Math.PI * 0.49;
+  controls.target.copy(VIEW_ANGLED.target);
+  controls.update();
+
+  function fovFor() { return window.innerWidth < 760 ? 50 : 38; }
+  function angledPos() {
+    const aspect = window.innerWidth / window.innerHeight;
+    const k = aspect >= 1 ? 1 : Math.min(2.4, 1 / aspect); // pull back on portrait screens
+    return VIEW_ANGLED.pos.clone().multiplyScalar(k);
+  }
+
+  // Lights: hemisphere fill + one warm soft-shadow sun
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xCFC4B4, 0.58));
+  const sun = new THREE.DirectionalLight(0xFFF8EF, 0.62);
+  sun.position.set(18, 30, 22);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -26; sun.shadow.camera.right = 26;
+  sun.shadow.camera.top = 20; sun.shadow.camera.bottom = -20;
+  sun.shadow.camera.near = 1; sun.shadow.camera.far = 90;
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+
+  // ---------- Helpers ----------
+  const M = (color, o) => new THREE.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.75, metalness: 0 }, o || {}));
+  const glassMat = () => M('#BFD6E4', { transparent: true, opacity: 0.3, roughness: 0.08, metalness: 0.1, depthWrite: false });
+
+  function box(w, h, d, mat, x, y, z, parent) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x || 0, y || 0, z || 0);
+    m.castShadow = true; m.receiveShadow = true;
+    (parent || scene).add(m);
+    return m;
+  }
+  function cyl(rt, rb, h, mat, x, y, z, parent) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 24), mat);
+    m.position.set(x || 0, y || 0, z || 0);
+    m.castShadow = true; m.receiveShadow = true;
+    (parent || scene).add(m);
+    return m;
+  }
+  function rr(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function wrapLines(ctx, text, maxW, maxLines) {
+    const words = String(text).split(/\s+/);
+    const lines = [];
+    let line = '';
+    for (const w of words) {
+      const t = line ? line + ' ' + w : w;
+      if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; }
+      else line = t;
+    }
+    if (line) lines.push(line);
+    if (lines.length > maxLines) {
+      lines.length = maxLines;
+      lines[maxLines - 1] = lines[maxLines - 1].replace(/\W*$/, '') + '…';
+    }
+    return lines;
+  }
+
+  // Canvas texture that can be redrawn (fonts load late; card text changes)
+  const redraws = [];
+  function dynTex(w, h, draw) {
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.anisotropy = 4;
+    const run = () => {
+      ctx.clearRect(0, 0, w, h);
+      draw(ctx, w, h);
+      tex.needsUpdate = true;
+    };
+    run();
+    redraws.push(run);
+    return { tex: tex, run: run };
+  }
+  function signPlane(w, h, draw, x, y, z, rx, ry) {
+    const t = dynTex(Math.round(w * 128), Math.round(h * 128), draw);
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshStandardMaterial({ map: t.tex, transparent: true, roughness: 0.6 })
+    );
+    m.position.set(x, y, z);
+    m.rotation.set(rx || 0, ry || 0, 0);
+    m.receiveShadow = true;
+    scene.add(m);
+    return m;
+  }
+
+  // ---------- Building ----------
+  // Plinth + floor + gold edge (presentation model)
+  box(41, 0.6, 29, M(C.navy, { roughness: 0.6 }), 0, -0.3, 0);
+  const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(40, 28), M(C.floor, { roughness: 0.9 }));
+  floorMesh.rotation.x = -Math.PI / 2;
+  floorMesh.receiveShadow = true;
+  scene.add(floorMesh);
+  const goldMat = M(C.gold, { roughness: 0.4, metalness: 0.3 });
+  box(41.1, 0.05, 0.08, goldMat, 0, 0.02, 14.5);
+  box(41.1, 0.05, 0.08, goldMat, 0, 0.02, -14.5);
+  box(0.08, 0.05, 29.1, goldMat, 20.5, 0.02, 0);
+  box(0.08, 0.05, 29.1, goldMat, -20.5, 0.02, 0);
+
+  // Back wall, gold cap, title sign
+  box(40, 3.6, 0.2, M(C.ivory), 0, 1.8, -14.1);
+  box(40.2, 0.08, 0.24, goldMat, 0, 3.64, -14.1);
+  signPlane(8, 2.34, (ctx, w, h) => {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = C.navy;
+    ctx.font = '600 96px Fraunces, serif';
+    ctx.fillText('Clipping Department', w / 2, 130);
+    ctx.fillStyle = C.gold;
+    ctx.fillRect(w / 2 - 60, 170, 120, 4);
+    ctx.fillStyle = '#6f6a62';
+    ctx.font = '400 38px Inter, sans-serif';
+    ctx.fillText('Operations floor · Maya leads · ' + TEAM.length + ' agents', w / 2, 230);
+  }, 0, 2.5, -13.97);
+
+  // Presentation screen on the feature wall
+  box(4.6, 2.6, 0.12, M(C.charcoal), 9, 2.0, -13.94);
+  const slideTex = dynTex(860, 460, (ctx, w, h) => {
+    ctx.fillStyle = C.navy; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = C.champagne; ctx.font = '600 40px Fraunces, serif';
+    ctx.fillText('Clips published this week', 40, 80);
+    ctx.font = '400 24px Inter, sans-serif';
+    ctx.fillStyle = 'rgba(235,217,203,0.7)';
+    ctx.fillText('Shorts · Reels · Long-form cuts', 40, 120);
+    const data = [42, 58, 51, 73, 66, 88, 94];
+    const colW = (w - 120) / 7;
+    data.forEach((v, i) => {
+      const bh = (v / 100) * (h - 220);
+      ctx.fillStyle = i === 6 ? C.gold : 'rgba(235,217,203,0.35)';
+      ctx.fillRect(60 + i * colW, h - 60 - bh, colW - 30, bh);
+    });
+  });
+  const slide = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 2.3),
+    new THREE.MeshStandardMaterial({ map: slideTex.tex, emissive: 0xffffff, emissiveMap: slideTex.tex, emissiveIntensity: 0.25, roughness: 0.5 }));
+  slide.position.set(9, 2.0, -13.87);
+  scene.add(slide);
+
+  // Manager office (glass front and right, ivory left)
+  floorTile(9, 10, '#D9C6A8', -14.5, -9);
+  box(0.2, 3.2, 10, M(C.ivory), -19.1, 1.6, -9);
+  box(0.22, 0.06, 10.02, goldMat, -19.1, 3.23, -9);
+  box(0.05, 3.0, 10, glassMat(), -10, 1.5, -9);
+  box(0.08, 3.0, 0.08, goldMat, -10, 1.5, -4);
+  box(0.08, 3.0, 0.08, goldMat, -10, 1.5, -14);
+  box(0.08, 0.08, 10, goldMat, -10, 3.0, -9);
+  // Front glass with a door gap at x = -14.75
+  box(3.5, 3.0, 0.05, glassMat(), -17.25, 1.5, -4);
+  box(4.0, 3.0, 0.05, glassMat(), -12, 1.5, -4);
+  box(1.5, 0.6, 0.12, M(C.ivory), -14.75, 2.7, -4);
+  [-19, -15.5, -14, -10].forEach((x) => box(0.08, 3.0, 0.08, goldMat, x, 1.5, -4));
+  box(9.1, 0.08, 0.08, goldMat, -14.5, 3.0, -4);
+  signPlane(1.5, 0.45, (ctx, w, h) => {
+    ctx.fillStyle = C.navy; rr(ctx, 0, 0, w, h, 10); ctx.fill();
+    ctx.fillStyle = C.ivory; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '600 30px Inter, sans-serif';
+    ctx.fillText('CLIPPING MANAGER', w / 2, h / 2 + 2);
+  }, -14.75, 2.7, -3.93);
+
+  // Office furniture: bookshelf, round table, plant
+  box(0.7, 2.4, 2.6, M(C.walnut), -18.65, 1.2, -12.5);
+  const bookCols = ['#2F5D7C', '#B69667', '#6B4E71', '#4F6D5C', '#9A5B3F', '#F5F0EC', '#3A3B36'];
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 8; col++) {
+      const colr = bookCols[(row * 3 + col) % bookCols.length];
+      box(0.12, 0.36, 0.2, M(colr), -18.25, 0.45 + row * 0.55, -13.6 + col * 0.3);
+    }
+  }
+  cyl(0.75, 0.75, 0.06, M(C.walnut), -12.5, 0.74, -10);
+  cyl(0.08, 0.08, 0.72, M(C.charcoal), -12.5, 0.36, -10);
+  cyl(0.32, 0.32, 0.04, M(C.charcoal), -12.5, 0.02, -10);
+
+  // Coffee corner (back right)
+  floorTile(4.6, 3.4, '#E0CDB5', 17.2, -10.2);
+  box(3.2, 1.0, 0.7, M(C.stone), 17.2, 0.5, -12.4);
+  box(3.3, 0.06, 0.8, M(C.navy), 17.2, 1.03, -12.4);
+  box(0.55, 0.6, 0.45, M(C.charcoal), 16.2, 1.36, -12.4);
+  [16.9, 17.3, 17.7].forEach((x) => cyl(0.07, 0.06, 0.12, M('#ffffff'), x, 1.12, -12.4));
+  [15.9, 16.6, 17.3].forEach((x) => {
+    cyl(0.18, 0.18, 0.05, M(C.charcoal), x, 0.65, -10.4);
+    cyl(0.03, 0.03, 0.62, M(C.charcoal), x, 0.33, -10.4);
+  });
+  signPlane(2.6, 0.5, (ctx, w, h) => {
+    ctx.fillStyle = C.navy; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '500 40px Inter, sans-serif';
+    ctx.fillText('COFFEE CORNER', w / 2, h / 2);
+  }, 17.2, 0.02, -8.9, -Math.PI / 2, 0);
+
+  // Plants
+  function plant(x, z, s) {
+    s = s || 1;
+    cyl(0.3 * s, 0.24 * s, 0.5 * s, M(C.navy), x, 0.25 * s, z);
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.55 * s, 20, 16), M(C.sage, { roughness: 0.9 }));
+    leaf.position.set(x, 0.95 * s, z);
+    leaf.scale.set(1, 1.3, 1);
+    leaf.castShadow = true;
+    scene.add(leaf);
+  }
+  plant(-11.2, -12.6, 0.9);
+  plant(-18.2, -0.6, 1.1);
+  plant(19.2, 8.5, 1.0);
+  plant(-6.5, 11.5, 0.9);
+
+  function floorTile(w, d, color, x, z) {
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(w, d), M(color, { roughness: 0.9 }));
+    t.rotation.x = -Math.PI / 2;
+    t.position.set(x, 0.012, z);
+    t.receiveShadow = true;
+    scene.add(t);
+  }
+
+  // ---------- Desks, chairs, figures ----------
+  const pickables = [];
+  function pickAll(obj, id) {
+    obj.traverse((o) => { if (o.isMesh) { o.userData.personId = id; pickables.push(o); } });
+  }
+
+  function makeGhostDesk(x, dz) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, dz);
+    scene.add(g);
+    box(2.2, 0.08, 1.0, M('#DCD9D2', { roughness: 0.5 }), 0, 0.75, 0, g);
+    [-1, 1].forEach((sx) => [-0.42, 0.42].forEach((sz) => box(0.08, 0.71, 0.08, M(C.navy), sx, 0.355, sz, g)));
+    const mon = new THREE.Group();
+    mon.position.set(0, 0, 0.28); mon.rotation.y = Math.PI; g.add(mon);
+    box(1.2, 0.7, 0.05, M('#BDBAB3'), 0, 1.2, 0, mon);
+    box(0.1, 0.1, 0.1, M('#BDBAB3'), 0, 0.86, 0, mon);
+  }
+
+  function buildDesk(p) {
+    const g = new THREE.Group();
+    g.position.set(p.deskX, 0, p.deskZ);
+    scene.add(g);
+    box(2.2, 0.08, 1.0, M(C.desk, { roughness: 0.5 }), 0, 0.75, 0, g);
+    [-1, 1].forEach((sx) => [-0.42, 0.42].forEach((sz) => box(0.08, 0.71, 0.08, M(C.navy, { roughness: 0.5 }), sx, 0.355, sz, g)));
+    box(0.5, 0.02, 0.16, M(C.charcoal), 0, 0.81, -0.2, g);          // keyboard
+    box(0.09, 0.02, 0.14, M(C.charcoal), 0.55, 0.81, -0.2, g);      // mouse
+
+    // Monitor faces the seat (group rotated so its front points back toward the seat)
+    const mon = new THREE.Group();
+    mon.position.set(0, 0, 0.28);
+    mon.rotation.y = Math.PI;
+    g.add(mon);
+    box(1.2, 0.7, 0.05, M(C.charcoal), 0, 1.2, 0, mon);
+    box(0.1, 0.1, 0.1, M(C.charcoal), 0, 0.86, 0, mon);
+    box(0.4, 0.02, 0.24, M(C.charcoal), 0, 0.81, 0, mon);
+
+    const card = dynTex(512, 290, (ctx, w, h) => drawCard(ctx, w, h, p));
+    p.card = card.run;
+    const screenMat = new THREE.MeshStandardMaterial({ map: card.tex, emissive: 0xffffff, emissiveMap: card.tex, emissiveIntensity: 0.35, roughness: 0.4 });
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.64), screenMat);
+    front.position.set(0, 1.2, 0.03);
+    mon.add(front);
+    // Same card on the back so it reads correctly from the overview camera
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.64), screenMat);
+    back.position.set(0, 1.2, -0.03);
+    back.rotation.y = Math.PI;
+    mon.add(back);
+
+    pickAll(g, p.id);
+  }
+
+  function makeChair(x, z, ry) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = ry || 0;
+    scene.add(g);
+    box(0.56, 0.08, 0.52, M(C.charcoal), 0, 0.46, 0, g);
+    box(0.56, 0.7, 0.08, M(C.charcoal), 0, 0.85, -0.28, g);
+    cyl(0.05, 0.05, 0.42, M('#3A3B36'), 0, 0.23, 0, g);
+    cyl(0.32, 0.32, 0.05, M('#3A3B36'), 0, 0.03, 0, g);
+    return g;
+  }
+
+  function makeTag(p) {
+    const bg = p.manager ? C.gold : p.color;
+    const fg = p.manager ? C.navy : C.ivory;
+    const t = dynTex(320, 110, (ctx, w, h) => {
+      ctx.fillStyle = bg;
+      rr(ctx, 6, 6, w - 12, h - 12, 30);
+      ctx.fill();
+      ctx.fillStyle = fg;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '600 44px Inter, sans-serif';
+      ctx.fillText(p.name, w / 2, 42);
+      ctx.globalAlpha = 0.85;
+      ctx.font = '400 22px Inter, sans-serif';
+      ctx.fillText(p.role, w / 2, 80);
+      ctx.globalAlpha = 1;
+    });
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t.tex, transparent: true, depthTest: false }));
+    sp.scale.set(1.6, 0.55, 1);
+    sp.renderOrder = 10;
+    return sp;
+  }
+
+  function makeFigure(p) {
+    const root = new THREE.Group();
+    scene.add(root);
+    const pants = M('#3A3B36');
+    const shoe = M('#1d1d1b');
+    const skin = M(p.skin);
+    const hair = M(p.hair);
+    const shirt = M(p.shirt);
+    const up = new THREE.Group();
+    root.add(up);
+    const f = { root: root, up: up, hips: [], knees: [], shoulders: [] };
+
+    [-1, 1].forEach((s) => {
+      const hip = new THREE.Group();
+      hip.position.x = s * 0.13;
+      root.add(hip);
+      box(0.18, 0.45, 0.2, pants, 0, -0.225, 0, hip);
+      const knee = new THREE.Group();
+      knee.position.y = -0.45;
+      hip.add(knee);
+      box(0.16, 0.45, 0.17, pants, 0, -0.225, 0, knee);
+      box(0.18, 0.07, 0.28, shoe, 0, -0.415, 0.05, knee);
+      f.hips.push(hip);
+      f.knees.push(knee);
+    });
+
+    box(0.5, 0.62, 0.28, shirt, 0, 0.36, 0, up);
+    if (p.tie) box(0.07, 0.34, 0.03, M(C.gold), 0, 0.36, 0.155, up);
+    box(0.12, 0.1, 0.12, skin, 0, 0.72, 0, up);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 16), skin);
+    head.position.set(0, 0.9, 0);
+    head.castShadow = true;
+    up.add(head);
+    const hairMesh = new THREE.Mesh(new THREE.SphereGeometry(0.158, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), hair);
+    hairMesh.position.set(0, 0.91, -0.01);
+    hairMesh.castShadow = true;
+    up.add(hairMesh);
+
+    [-1, 1].forEach((s) => {
+      const sh = new THREE.Group();
+      sh.position.set(s * 0.33, 0.6, 0);
+      up.add(sh);
+      box(0.13, 0.55, 0.13, shirt, 0, -0.275, 0, sh);
+      box(0.12, 0.1, 0.12, skin, 0, -0.6, 0, sh);
+      f.shoulders.push(sh);
+    });
+
+    const tag = makeTag(p);
+    root.add(tag);
+    f.tag = tag;
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.68, 40),
+      new THREE.MeshBasicMaterial({ color: C.gold, transparent: true, opacity: 0.95 })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.03;
+    ring.visible = false;
+    root.add(ring);
+    f.ring = ring;
+    return f;
+  }
+
+  // Seated (desk) or standing (walking) pose
+  function setPose(p, sit) {
+    p.sit = sit;
+    const hipY = sit ? 0.58 : 0.9;
+    p.hipY = hipY;
+    p.hips.forEach((h, i) => {
+      h.position.y = hipY;
+      h.rotation.x = sit ? -Math.PI / 2 : 0;
+      p.knees[i].rotation.x = sit ? Math.PI / 2 : 0;
+    });
+    p.up.position.y = hipY;
+    p.shoulders.forEach((s) => { s.rotation.x = sit ? -1.05 : 0; });
+    if (p.tag) p.tag.position.set(0, hipY + 1.3, 0);
+  }
+
+  function setSeated(p) {
+    setPose(p, true);
+    p.root.rotation.y = 0;
+    p.root.position.set(p.seatX, 0, p.seatZ);
+  }
+
+  function buildPerson(p) {
+    buildDesk(p);
+    makeChair(p.seatX, p.seatZ, 0);
+    const f = makeFigure(p);
+    p.root = f.root;
+    p.up = f.up;
+    p.hips = f.hips;
+    p.knees = f.knees;
+    p.shoulders = f.shoulders;
+    p.tag = f.tag;
+    p.ring = f.ring;
+    p.phase = Math.random() * 6;
+    setSeated(p);
+    pickAll(p.root, p.id);
+  }
+
+  // ---------- Team data ----------
+  const people = [];
+  const byId = {};
+  const team = [];
+
+  function makePerson(def, isManager) {
+    const p = Object.assign({ manager: false, shirt: C.steel, tie: false, hair: '#2D2E2A', skin: '#E0B48F', keywords: [] }, def);
+    p.color = p.color || C.steel;
+    if (!isManager) {
+      p.deskX = def.x; p.deskZ = def.dz;
+      p.seatX = def.x; p.seatZ = def.dz - 1;
+    }
+    p.status = 'idle';
+    p.task = '';
+    p.progress = 0;
+    p.start = 0;
+    p.dur = 1;
+    p.lastDraw = 0;
+    p.completed = 0;
+    p.queue = [];
+    p.chat = [];
+    p.busy = false;
+    p.walk = null;
+    p.skills = (def.skills || []).slice();
+    return p;
+  }
+
+  const manager = makePerson(MANAGER, true);
+  people.push(manager);
+  byId[manager.id] = manager;
+  TEAM.forEach((def) => {
+    const p = makePerson(def, false);
+    p.shirt = C.steel;
+    team.push(p);
+    people.push(p);
+    byId[p.id] = p;
+  });
+
+  GHOST_DESKS.forEach((g) => makeGhostDesk(g.x, g.dz));
+  people.forEach(buildPerson);
+
+  // Card drawing (desk screen)
+  function drawCard(ctx, w, h, p) {
+    rr(ctx, 0, 0, w, h, 22); ctx.fillStyle = C.navy; ctx.fill();
+    ctx.fillStyle = p.color;
+    rr(ctx, 0, 0, w, 62, 22); ctx.fill();
+    ctx.fillRect(0, 36, w, 26);
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = C.ivory;
+    ctx.textAlign = 'left';
+    ctx.font = '600 22px Inter, sans-serif';
+    ctx.fillText(p.role.toUpperCase(), 26, 32);
+    ctx.textAlign = 'right';
+    ctx.font = '500 20px Inter, sans-serif';
+    ctx.fillText(p.status === 'working' ? 'WORKING' : 'IDLE', w - 26, 32);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '600 44px Fraunces, serif';
+    ctx.fillText(p.name, 26, 124);
+    ctx.fillStyle = C.champagne;
+    ctx.font = '400 22px Inter, sans-serif';
+    const body = p.status === 'working' ? p.task : (p.manager ? 'Ready to route requests' : 'Waiting for a task');
+    wrapLines(ctx, body, w - 52, 3).forEach((ln, i) => ctx.fillText(ln, 26, 170 + i * 30));
+    ctx.fillStyle = 'rgba(235,217,203,0.18)';
+    rr(ctx, 26, h - 40, w - 52, 12, 6); ctx.fill();
+    const pw = (w - 52) * (p.status === 'working' ? p.progress : 0);
+    if (pw > 2) {
+      ctx.fillStyle = C.gold;
+      rr(ctx, 26, h - 40, pw, 12, 6); ctx.fill();
+    }
+  }
+
+  // ---------- Storage ----------
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (Array.isArray(saved)) saved.forEach((s) => {
+      const p = byId[s.id];
+      if (p && Array.isArray(s.skills)) p.skills = s.skills;
+    });
+  } catch (e) { /* ignore corrupt storage */ }
+  function saveSkills() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(people.map((p) => ({ id: p.id, skills: p.skills }))));
+    } catch (e) { /* storage may be unavailable */ }
+  }
+
+  // ---------- Routing ----------
+  const STOP = new Set(['clip', 'clips', 'video', 'videos', 'make', 'create', 'help', 'with', 'this', 'that', 'from', 'about', 'some', 'will', 'should', 'need', 'please', 'want', 'your', 'into', 'task', 'have', 'just']);
+  const words = (s) => (String(s).toLowerCase().match(/[a-z]{4,}/g) || []).filter((w) => !STOP.has(w));
+
+  function routeScore(p, msg) {
+    const lower = msg.toLowerCase();
+    let score = 0;
+    p.keywords.forEach((k) => { if (lower.includes(k)) score += 2; });
+    const stems = new Set(p.skills.flatMap(words).map((w) => w.slice(0, 5)));
+    words(msg).forEach((w) => { if (stems.has(w.slice(0, 5))) score += 1; });
+    return score;
+  }
+  function bestFor(msg) {
+    let best = null, bs = 0;
+    team.forEach((p) => {
+      const s = routeScore(p, msg);
+      if (s > bs) { bs = s; best = p; }
+    });
+    return best;
+  }
+
+  // ---------- Walking ----------
+  function walkTo(p, pts, onDone) {
+    setPose(p, false);
+    p.walk = { pts: pts, i: 0, onDone: onDone };
+  }
+  // Path: office door -> aisle -> beside the agent's chair
+  function routeTo(t) {
+    return [
+      [-14.75, -10],
+      [-14.75, -3.2],
+      [t.deskX - 3, -3.2],
+      [t.deskX - 3, t.seatZ],
+      [t.deskX - 1.3, t.seatZ]
+    ];
+  }
+  function routeBack(route) {
+    return route.slice(0, -1).reverse().concat([[manager.seatX, manager.seatZ]]);
+  }
+
+  function tickWalkers(dt, t) {
+    people.forEach((p) => {
+      const w = p.walk;
+      if (!w) return;
+      const target = w.pts[w.i];
+      const dx = target[0] - p.root.position.x;
+      const dz = target[1] - p.root.position.z;
+      const d = Math.hypot(dx, dz);
+      const step = WALK_SPEED * dt;
+      if (d > 0.001) p.root.rotation.y = Math.atan2(dx, dz);
+      if (d <= step) {
+        p.root.position.x = target[0];
+        p.root.position.z = target[1];
+        w.i++;
+        if (w.i >= w.pts.length) {
+          p.walk = null;
+          if (w.onDone) w.onDone();
+        }
+      } else {
+        p.root.position.x += dx / d * step;
+        p.root.position.z += dz / d * step;
+      }
+      if (p.walk) {
+        const s = Math.sin(t * 9);
+        p.hips[0].rotation.x = s * 0.6;
+        p.hips[1].rotation.x = -s * 0.6;
+        p.shoulders[0].rotation.x = -s * 0.5;
+        p.shoulders[1].rotation.x = s * 0.5;
+      }
+    });
+  }
+
+  // ---------- Work ----------
+  function assignTask(p, text, by) {
+    p.status = 'working';
+    p.task = text;
+    p.progress = 0;
+    p.start = performance.now();
+    p.dur = 16000 + Math.random() * 8000;
+    p.lastDraw = 0;
+    p.card();
+    log(p.name + ': ' + text, p.color);
+    say(p, 'them', (by === 'you' ? 'On it.' : 'Maya sent this over. On it.') + ' I\'ll post when it\'s ready.');
+    renderStatus();
+    renderGates();
+    if (selected === p) fillCard();
+  }
+
+  function finishTask(p) {
+    const done = p.task;
+    p.completed++;
+    p.status = 'idle';
+    p.task = '';
+    p.progress = 0;
+    p.card();
+    log(p.name + ' finished: ' + done, p.color);
+    say(p, 'them', 'Done: ' + done + '.');
+    if (p.queue.length) assignTask(p, p.queue.shift(), 'queue');
+    renderStatus();
+    renderGates();
+    if (selected === p) fillCard();
+  }
+
+  function tickWork(now, t) {
+    team.forEach((p) => {
+      if (p.status !== 'working') return;
+      p.progress = Math.min(1, (now - p.start) / p.dur);
+      if (now - p.lastDraw > 400) { p.card(); p.lastDraw = now; }
+      if (p.progress >= 1) finishTask(p);
+    });
+    people.forEach((p) => {
+      if (p.walk || !p.sit || p.status !== 'working') return;
+      p.up.position.y = p.hipY + Math.sin(t * 12 + p.phase) * 0.005;
+    });
+  }
+
+  // ---------- Manager and agent chat ----------
+  function summary() {
+    const working = team.filter((p) => p.status === 'working');
+    if (!working.length) return 'Everyone is free right now.';
+    return 'Right now: ' + working.map((p) => p.name + ' on "' + p.task + '"').join('; ') + '.';
+  }
+
+  function managerHandle(text) {
+    if (manager.busy) { say(manager, 'them', 'I\'m still handing off the last request. One moment.'); return; }
+    if (/status|who.*(working|busy|free)|what.*(doing|going on)/i.test(text)) { say(manager, 'them', summary()); return; }
+    const target = bestFor(text);
+    if (!target) {
+      say(manager, 'them', 'I\'m not sure who fits that yet. Teach someone a skill, or tell me who to use.');
+      return;
+    }
+    manager.busy = true;
+    const queued = target.status === 'working';
+    say(manager, 'them', target.name + ' (' + target.role + ') fits best' + (queued ? ', but is busy. I\'ll queue it for them.' : '. Walking over.'));
+    log('Maya routes a task to ' + target.name, C.gold);
+    const route = routeTo(target);
+    walkTo(manager, route, () => {
+      if (target.status === 'working') target.queue.push(text);
+      else assignTask(target, text, 'Maya');
+      say(manager, 'them', 'Brief given to ' + target.name + '.');
+      walkTo(manager, routeBack(route), () => {
+        setSeated(manager);
+        manager.busy = false;
+      });
+    });
+  }
+
+  function agentHandle(p, text) {
+    if (/status|how.*(going|far)|progress/i.test(text)) {
+      const msg = p.status === 'working'
+        ? 'Still on "' + p.task + '", ' + Math.round(p.progress * 100) + '% done.' + (p.queue.length ? ' ' + p.queue.length + ' queued.' : '')
+        : 'I\'m free. Skills: ' + (p.skills.join(', ') || 'none yet') + '.';
+      say(p, 'them', msg);
+      return;
+    }
+    if (p.status === 'working') {
+      p.queue.push(text);
+      say(p, 'them', 'I\'m on "' + p.task + '". I queued this next.');
+      return;
+    }
+    assignTask(p, text, 'you');
+  }
+
+  // ---------- Card (role panel) ----------
+  let selected = null;
+  let lastLive = 0;
+
+  function say(p, from, text) {
+    p.chat.push({ from: from, text: text });
+    if (p.chat.length > 60) p.chat.shift();
+    if (selected === p) renderChat();
+  }
+
+  function renderChat() {
+    const box = $('chat');
+    box.innerHTML = '';
+    selected.chat.forEach((m) => {
+      const d = document.createElement('div');
+      d.className = 'msg ' + (m.from === 'me' ? 'me' : 'them');
+      d.textContent = m.text;
+      box.appendChild(d);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function fillLive() {
+    const p = selected;
+    if (!p) return;
+    $('cStatus').textContent = p.manager
+      ? (manager.busy ? 'Routing a request' : 'Available for tasks')
+      : (p.status === 'working' ? 'Working · ' + Math.round(p.progress * 100) + '%' : 'Idle');
+    $('cTask').textContent = p.manager ? 'Routing requests' : (p.task || '—');
+  }
+
+  function fillCard() {
+    const p = selected;
+    if (!p) return;
+    const chip = $('cChip');
+    chip.textContent = p.manager ? 'Leadership' : 'Clipping';
+    chip.style.background = p.color;
+    chip.style.color = p.manager ? C.navy : '#fff';
+    $('cName').textContent = p.name;
+    $('cRole').textContent = p.role;
+    $('cBoss').textContent = p.manager ? 'Studio leadership' : 'Maya · Clipping Manager';
+    $('cStage').textContent = p.manager ? 'All stages' : p.stage;
+    $('skillsBlock').hidden = p.manager;
+    const sk = $('cSkills');
+    sk.innerHTML = '';
+    p.skills.forEach((s) => {
+      const c = document.createElement('span');
+      c.className = 'skill';
+      c.textContent = s;
+      sk.appendChild(c);
+    });
+    fillLive();
+    renderChat();
+  }
+
+  function openCard(p) {
+    selected = p;
+    people.forEach((q) => { q.ring.visible = (q === p); });
+    $('card').hidden = false;
+    fillCard();
+  }
+
+  function closeCard() {
+    if (selected) selected.ring.visible = false;
+    selected = null;
+    $('card').hidden = true;
+  }
+
+  // ---------- Header, gates, log ----------
+  const gatesEl = $('gates');
+  STAGES.forEach((s) => {
+    const el = document.createElement('span');
+    el.className = 'gate';
+    el.textContent = s;
+    el.dataset.stage = s;
+    gatesEl.appendChild(el);
+  });
+  function renderGates() {
+    Array.from(gatesEl.children).forEach((el) => {
+      const s = el.dataset.stage;
+      const on = team.some((p) => p.stage === s && p.status === 'working');
+      const done = team.some((p) => p.stage === s && p.completed > 0);
+      el.className = 'gate' + (on ? ' on' : (done ? ' done' : ''));
+    });
+  }
+  function renderStatus() {
+    const n = team.filter((p) => p.status === 'working').length;
+    $('status').textContent = n + ' of ' + team.length + ' agents active';
+  }
+  function log(text, color) {
+    const li = document.createElement('li');
+    const dot = document.createElement('i');
+    dot.style.background = color;
+    const span = document.createElement('span');
+    span.textContent = text;
+    const time = document.createElement('time');
+    time.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    li.append(dot, span, time);
+    const ol = $('logList');
+    ol.prepend(li);
+    while (ol.children.length > 40) ol.lastChild.remove();
+  }
+
+  // ---------- Input ----------
+  $('cardClose').addEventListener('click', closeCard);
+
+  $('chatForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = $('chatInput');
+    const text = input.value.trim();
+    if (!text || !selected) return;
+    input.value = '';
+    const p = selected;
+    say(p, 'me', text);
+    if (p.manager) managerHandle(text);
+    else agentHandle(p, text);
+  });
+
+  $('teachForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = $('teachInput');
+    const text = input.value.trim();
+    if (!text || !selected || selected.manager) return;
+    input.value = '';
+    const p = selected;
+    p.skills.push(text.toLowerCase());
+    saveSkills();
+    log(p.name + ' learned: ' + text, p.color);
+    say(p, 'them', 'Learned "' + text + '". I\'ll use it from now on.');
+    fillCard();
+  });
+
+  // Camera views
+  let tween = null;
+  let topView = false;
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function tweenTo(view) {
+    tween = {
+      from: camera.position.clone(), fromT: controls.target.clone(),
+      to: view.pos.clone(), toT: view.target.clone(),
+      t0: performance.now(), dur: reduceMotion ? 0 : 900
+    };
+  }
+  function tickCamera(now) {
+    if (!tween) return;
+    const k = tween.dur ? Math.min(1, (now - tween.t0) / tween.dur) : 1;
+    const e = 1 - Math.pow(1 - k, 3);
+    camera.position.lerpVectors(tween.from, tween.to, e);
+    controls.target.lerpVectors(tween.fromT, tween.toT, e);
+    if (k >= 1) tween = null;
+  }
+
+  $('btnView').addEventListener('click', () => {
+    topView = !topView;
+    tweenTo(topView ? VIEW_TOP : { pos: angledPos(), target: VIEW_ANGLED.target });
+    $('btnView').textContent = topView ? 'Angled view' : 'Top view';
+  });
+  $('btnReset').addEventListener('click', () => {
+    topView = false;
+    $('btnView').textContent = 'Top view';
+    tweenTo({ pos: angledPos(), target: VIEW_ANGLED.target });
+    if (manager.walk) manager.walk = null;
+    manager.busy = false;
+    setSeated(manager);
+  });
+
+  // Click vs drag on the canvas
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  let downX = 0, downY = 0;
+  function pickAt(e) {
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+    ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(pickables, false)[0];
+    return hit ? byId[hit.object.userData.personId] || null : null;
+  }
+  renderer.domElement.addEventListener('pointerdown', (e) => { downX = e.clientX; downY = e.clientY; });
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+    const p = pickAt(e);
+    if (p) openCard(p);
+  });
+  renderer.domElement.addEventListener('pointermove', (e) => {
+    renderer.domElement.style.cursor = pickAt(e) ? 'pointer' : 'grab';
+  });
+
+  // Resize
+  window.addEventListener('resize', () => {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.fov = fovFor();
+    camera.updateProjectionMatrix();
+    if (!topView && !tween) camera.position.copy(angledPos());
+  });
+
+  // ---------- Loop ----------
+  const clock = new THREE.Clock();
+  function frame() {
+    requestAnimationFrame(frame);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const t = clock.getElapsedTime();
+    const now = performance.now();
+    tickWalkers(dt, t);
+    tickWork(now, t);
+    tickCamera(now);
+    controls.update();
+    if (selected) {
+      selected.ring.scale.setScalar(1 + 0.04 * Math.sin(t * 4));
+      if (now - lastLive > 500) { fillLive(); lastLive = now; }
+    }
+    renderer.render(scene, camera);
+  }
+
+  // ---------- Start ----------
+  if (document.fonts && document.fonts.load) {
+    Promise.all([
+      document.fonts.load('600 44px Fraunces'),
+      document.fonts.load('400 22px Inter')
+    ]).then(() => redraws.forEach((f) => f())).catch(() => {});
+  }
+  renderGates();
+  renderStatus();
+  log('Office opened. ' + team.length + ' agents on the floor.', C.gold);
+  requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>
